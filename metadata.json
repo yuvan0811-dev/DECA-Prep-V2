@@ -1,0 +1,8 @@
+{
+  "name": "Next Js DECA Prep",
+  "description": "Turn permitted DECA practice PDFs into private, interactive exams with transparent extraction and deterministic grading.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,312 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Validation Blueprint: Exam
+    function isValidExam(data, userId, examId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'title',
+          'filename',
+          'sha256',
+          'cluster',
+          'testCode',
+          'needsReview',
+          'parseReport',
+          'questions',
+          'createdAtMs',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'title',
+          'filename',
+          'sha256',
+          'cluster',
+          'testCode',
+          'needsReview',
+          'parseReport',
+          'questions',
+          'createdAtMs',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == examId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.filename is string && data.filename.size() >= 1 && data.filename.size() <= 255
+        && data.sha256 is string && data.sha256.size() >= 8 && data.sha256.size() <= 128
+        && data.cluster is string && data.cluster.size() <= 120
+        && data.testCode is string && data.testCode.size() <= 64
+        && data.needsReview is bool
+        && data.parseReport is map
+        && data.questions is list
+        && data.questions.size() >= 1
+        && data.questions.size() <= 250
+        && data.questions[0] is map
+        && data.createdAtMs is number && data.createdAtMs > 0
+        && data.updatedAtMs is number && data.updatedAtMs >= data.createdAtMs
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: Attempt
+    function isValidAttempt(data, userId, attemptId) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'examId',
+          'examTitle',
+          'mode',
+          'checkTiming',
+          'status',
+          'questionNumbers',
+          'answers',
+          'checkedNumbers',
+          'flaggedNumbers',
+          'currentIndex',
+          'elapsedSeconds',
+          'timeLimitSeconds',
+          'score',
+          'startedAtMs',
+          'completedAtMs',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'userId',
+          'examId',
+          'examTitle',
+          'mode',
+          'checkTiming',
+          'status',
+          'questionNumbers',
+          'answers',
+          'checkedNumbers',
+          'flaggedNumbers',
+          'currentIndex',
+          'elapsedSeconds',
+          'timeLimitSeconds',
+          'score',
+          'startedAtMs',
+          'completedAtMs',
+          'updatedAtMs',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == attemptId
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.examId)
+        && data.examTitle is string && data.examTitle.size() >= 1 && data.examTitle.size() <= 200
+        && data.mode in ['practice', 'exam']
+        && data.checkTiming in ['immediate', 'end']
+        && data.status in ['in_progress', 'completed']
+        && data.questionNumbers is list
+        && data.questionNumbers.size() >= 1
+        && data.questionNumbers.size() <= 250
+        && data.questionNumbers[0] is number
+        && data.answers is map && data.answers.size() <= 250
+        && data.checkedNumbers is list
+        && data.checkedNumbers.size() <= 250
+        && (data.checkedNumbers.size() == 0 || data.checkedNumbers[0] is number)
+        && data.flaggedNumbers is list
+        && data.flaggedNumbers.size() <= 250
+        && (data.flaggedNumbers.size() == 0 || data.flaggedNumbers[0] is number)
+        && data.currentIndex is number && data.currentIndex >= 0 && data.currentIndex <= 250
+        && data.elapsedSeconds is number && data.elapsedSeconds >= 0 && data.elapsedSeconds <= 86400
+        && (data.timeLimitSeconds == null || (data.timeLimitSeconds is number && data.timeLimitSeconds >= 0 && data.timeLimitSeconds <= 86400))
+        && data.startedAtMs is number && data.startedAtMs > 0
+        && data.updatedAtMs is number && data.updatedAtMs >= data.startedAtMs
+        && (
+          (data.status == 'in_progress' && data.score == null && data.completedAtMs == null)
+          || (data.status == 'completed' && data.score is map && data.completedAtMs is number && data.completedAtMs >= data.startedAtMs)
+        )
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private User Exams
+    match /users/{userId}/exams/{examId} {
+      allow get: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(examId)
+        && (resource == null || existing().userId == request.auth.uid);
+
+      allow list: if isOwner(userId)
+        && isValidId(userId)
+        && resource.data.userId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(examId)
+        && isValidExam(incoming(), userId, examId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(examId)
+        && isValidExam(incoming(), userId, examId)
+        && existing().userId == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().sha256 == existing().sha256
+        && incoming().filename == existing().filename
+        && incoming().createdAtMs == existing().createdAtMs
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Rename or update metadata
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'cluster',
+            'testCode',
+            'updatedAtMs',
+            'updatedAt'
+          ])
+          ||
+          // Action: Review and resolve extracted questions/keys
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'cluster',
+            'testCode',
+            'needsReview',
+            'parseReport',
+            'questions',
+            'updatedAtMs',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(examId)
+        && (resource == null || existing().userId == request.auth.uid);
+    }
+
+    // Private User Attempts
+    match /users/{userId}/attempts/{attemptId} {
+      allow get: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(attemptId)
+        && (resource == null || existing().userId == request.auth.uid);
+
+      allow list: if isOwner(userId)
+        && isValidId(userId)
+        && resource.data.userId == request.auth.uid;
+
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(attemptId)
+        && isValidAttempt(incoming(), userId, attemptId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(userId)/exams/$(incoming().examId));
+
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(attemptId)
+        && isValidAttempt(incoming(), userId, attemptId)
+        && existing().userId == request.auth.uid
+        && existing().status != 'completed'
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().examId == existing().examId
+        && incoming().examTitle == existing().examTitle
+        && incoming().mode == existing().mode
+        && incoming().checkTiming == existing().checkTiming
+        && incoming().questionNumbers == existing().questionNumbers
+        && incoming().timeLimitSeconds == existing().timeLimitSeconds
+        && incoming().startedAtMs == existing().startedAtMs
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Save in-progress attempt state
+          (
+            incoming().status == 'in_progress'
+            && incoming().score == null
+            && incoming().completedAtMs == null
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'answers',
+              'checkedNumbers',
+              'flaggedNumbers',
+              'currentIndex',
+              'elapsedSeconds',
+              'score',
+              'completedAtMs',
+              'updatedAtMs',
+              'updatedAt'
+            ])
+          )
+          ||
+          // Action: Submit and lock completed attempt
+          (
+            incoming().status == 'completed'
+            && incoming().score is map
+            && incoming().completedAtMs is number
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'answers',
+              'checkedNumbers',
+              'flaggedNumbers',
+              'currentIndex',
+              'elapsedSeconds',
+              'score',
+              'completedAtMs',
+              'updatedAtMs',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isOwner(userId)
+        && isValidId(userId)
+        && isValidId(attemptId)
+        && (resource == null || existing().userId == request.auth.uid);
+    }
+  }
+}

@@ -1,0 +1,180 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-display: var(--font-outfit), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: var(--font-manrope), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+/* DECAlab Light Theme: Warm Ivory Canvas + Soft Parchment Surfaces + DECA Cobalt & Warm Amber */
+:root {
+  color-scheme: light;
+  --bg-canvas: #FAF6EE;
+  --bg-surface: #FFFDF8;
+  --bg-subtle: #F2ECE0;
+  --bg-hover: #EAE2D2;
+  --border-subtle: #E5DCCB;
+  --border-strong: #CFC4AE;
+  --ink-primary: #171A21;
+  --ink-secondary: #49505F;
+  --ink-muted: #6E7482;
+  --accent: #0068C9;
+  --accent-hover: #0054A6;
+  --accent-soft: #E8F1FC;
+  --accent-text: #0056A8;
+  --accent-warm: #D97706;
+  --accent-glow: rgba(0, 104, 201, 0.2);
+  --track-bg: #E4DCCB;
+}
+
+/* DECAlab Dark Theme: Deep Navy & Slate Bases + Elevated Charcoal + Soft Off-White + Royal Indigo & Warm Amber */
+.dark {
+  color-scheme: dark;
+  --bg-canvas: #0C1120;
+  --bg-surface: #161B26;
+  --bg-subtle: #1E293B;
+  --bg-hover: #263449;
+  --border-subtle: #243044;
+  --border-strong: #334155;
+  --ink-primary: #F8FAFC;
+  --ink-secondary: #CBD5E1;
+  --ink-muted: #94A3B8;
+  --accent: #4F6EF7;
+  --accent-hover: #6380FF;
+  --accent-soft: rgba(99, 128, 255, 0.14);
+  --accent-text: #93A8FF;
+  --accent-warm: #FB923C;
+  --accent-glow: rgba(79, 110, 247, 0.3);
+  --track-bg: #1E293B;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    letter-spacing: 0.002em;
+    min-height: 100%;
+    transition: background-color 160ms ease, color 160ms ease;
+  }
+
+  .dark body {
+    color: #F1F5F9;
+    letter-spacing: 0.01em;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    outline: none;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--accent-text);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle top ambient luminance without glare */
+.studio-canvas {
+  background-color: var(--bg-canvas);
+  background-image: radial-gradient(
+    900px 380px at 50% -140px,
+    rgba(217, 119, 6, 0.045),
+    transparent 70%
+  );
+}
+
+.dark .studio-canvas {
+  background-color: #0C1120;
+  background-image:
+    radial-gradient(960px 420px at 42% -160px, rgba(79, 110, 247, 0.1), transparent 68%),
+    radial-gradient(640px 300px at 85% -90px, rgba(251, 146, 60, 0.06), transparent 65%);
+}
+
+/* Single-elevation surface treatment */
+.studio-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 1px 2px rgba(23, 26, 33, 0.04);
+}
+
+.dark .studio-card {
+  background-color: #161B26;
+  border-color: #243044;
+  box-shadow: inset 0 1px 0 rgba(248, 250, 252, 0.04);
+}
+
+.studio-selected {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  box-shadow: 0 4px 16px -8px var(--accent-glow);
+}
+
+.dark .studio-selected {
+  border-color: rgba(147, 168, 255, 0.55);
+  background-color: rgba(30, 41, 59, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(147, 168, 255, 0.16),
+    0 0 22px -10px rgba(79, 110, 247, 0.28);
+}
+
+.studio-cta {
+  box-shadow: 0 4px 14px -4px var(--accent-glow);
+}
+
+.dark .studio-cta {
+  box-shadow:
+    inset 0 1px 0 rgba(248, 250, 252, 0.16),
+    0 6px 20px -6px rgba(79, 110, 247, 0.45);
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-canvas);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

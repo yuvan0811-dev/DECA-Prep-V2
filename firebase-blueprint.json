@@ -1,0 +1,201 @@
+{
+  "entities": {
+    "Exam": {
+      "title": "Exam",
+      "description": "A parsed DECA practice exam stored privately for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "filename": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "sha256": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 128
+        },
+        "cluster": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "testCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "needsReview": {
+          "type": "boolean"
+        },
+        "parseReport": {
+          "type": "object"
+        },
+        "questions": {
+          "type": "array"
+        },
+        "createdAtMs": {
+          "type": "number"
+        },
+        "updatedAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "filename",
+        "sha256",
+        "cluster",
+        "testCode",
+        "needsReview",
+        "parseReport",
+        "questions",
+        "createdAtMs",
+        "updatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Attempt": {
+      "title": "Attempt",
+      "description": "A Practice or Exam mode study attempt linked to an exam for a specific user.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "examId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "examTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["practice", "exam"]
+        },
+        "checkTiming": {
+          "type": "string",
+          "enum": ["immediate", "end"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_progress", "completed"]
+        },
+        "questionNumbers": {
+          "type": "array"
+        },
+        "answers": {
+          "type": "object"
+        },
+        "checkedNumbers": {
+          "type": "array"
+        },
+        "flaggedNumbers": {
+          "type": "array"
+        },
+        "currentIndex": {
+          "type": "number"
+        },
+        "elapsedSeconds": {
+          "type": "number"
+        },
+        "timeLimitSeconds": {
+          "type": "number"
+        },
+        "score": {
+          "type": "object"
+        },
+        "startedAtMs": {
+          "type": "number"
+        },
+        "completedAtMs": {
+          "type": "number"
+        },
+        "updatedAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "examId",
+        "examTitle",
+        "mode",
+        "checkTiming",
+        "status",
+        "questionNumbers",
+        "answers",
+        "checkedNumbers",
+        "flaggedNumbers",
+        "currentIndex",
+        "elapsedSeconds",
+        "startedAtMs",
+        "updatedAtMs",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/exams/{examId}": {
+      "schema": {
+        "$ref": "#/entities/Exam"
+      },
+      "description": "Private DECA practice exams owned exclusively by the signed-in user."
+    },
+    "/users/{userId}/attempts/{attemptId}": {
+      "schema": {
+        "$ref": "#/entities/Attempt"
+      },
+      "description": "Private study attempts and deterministic grading records owned exclusively by the signed-in user."
+    }
+  }
+}
